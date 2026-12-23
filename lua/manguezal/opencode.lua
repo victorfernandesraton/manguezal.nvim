@@ -13,9 +13,12 @@ end
 ---Retoma (ou cria, se não houver) a sessão do opencode para um worktree.
 ---O lock_session_to_directory do opencode impede o :cd sozinho de trocar a
 ---sessão do painel — a troca é explícita, aqui.
+---CLI presente mas plugin ausente → no-op silencioso (health denuncia).
 function M.open_session(wt_path)
   if not M.available() then return end
-  require('opencode.api').open_session({
+  local ok, api = pcall(require, 'opencode.api')
+  if not ok then return end
+  api.open_session({
     directory = wt_path,
     new = false,
     title = vim.fs.basename(wt_path),
@@ -25,7 +28,9 @@ end
 ---Abre uma sessão NOVA no worktree (usado ao criar o worktree).
 function M.open_new_session(wt_path)
   if not M.available() then return end
-  require('opencode.api').open_session({
+  local ok, api = pcall(require, 'opencode.api')
+  if not ok then return end
+  api.open_session({
     directory = wt_path,
     new = true,
     title = vim.fs.basename(wt_path),

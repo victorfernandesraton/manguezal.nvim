@@ -48,11 +48,15 @@ function M.to_worktree(wt_path, opts)
   vim.cmd.cd(vim.fn.fnameescape(wt_path))
   M.switch_buffers(old_top, git.toplevel())
 
+  -- pcall(require, ...) retorna (ok, módulo): precisa capturar ANTES de
+  -- chamar — indexar o primeiro valor seria indexar o boolean `ok`
   if opts.fugitive ~= false then
-    pcall(require, 'manguezal.fugitive').follow_cwd()
+    local ok, fugitive = pcall(require, 'manguezal.fugitive')
+    if ok then fugitive.follow_cwd() end
   end
   if opts.opencode ~= false then
-    pcall(require, 'manguezal.opencode').open_session(wt_path)
+    local ok, opencode = pcall(require, 'manguezal.opencode')
+    if ok then opencode.open_session(wt_path) end
   end
 end
 

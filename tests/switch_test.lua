@@ -34,7 +34,7 @@ end)
 
 H.test('should swap buffers to the equivalent file in the new worktree', function()
   vim.cmd.cd(MAIN)
-  vim.cmd.edit('src/foo.lua')
+  vim.cmd('edit! src/foo.lua')
   assert(vim.api.nvim_buf_get_name(0) == MAIN .. '/src/foo.lua')
 
   switch.switch_buffers(MAIN, WT)
@@ -56,7 +56,7 @@ end)
 
 H.test('should keep modified buffers (no lost edits on switch)', function()
   vim.cmd.cd(MAIN)
-  vim.cmd.edit('src/foo.lua')
+  vim.cmd('edit! src/foo.lua')
   vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'edited, unsaved' })
   assert(vim.bo.modified)
 
@@ -64,6 +64,27 @@ H.test('should keep modified buffers (no lost edits on switch)', function()
 
   H.eq(MAIN .. '/src/foo.lua', vim.api.nvim_buf_get_name(0))
   H.eq(true, vim.bo.modified, 'unsaved edits must survive the switch')
+end)
+
+-- regressão: to_worktree com pcall(require, ...) solto indexava o boolean ok
+H.test('should switch full context when integrations are disabled', function()
+  vim.cmd.cd(MAIN)
+  vim.cmd('edit! src/foo.lua')
+
+  switch.to_worktree(WT, { fugitive = false, opencode = false })
+
+  H.eq(WT, vim.fn.getcwd(), 'cwd must follow the worktree')
+  H.eq(WT .. '/src/foo.lua', vim.api.nvim_buf_get_name(0), 'buffer must follow too')
+end)
+
+H.test('should switch full context with integrations enabled (default)', function()
+  vim.cmd.cd(MAIN)
+  vim.cmd('edit! src/foo.lua')
+
+  switch.to_worktree(WT) -- opts nil: integrações ativas (guards internos)
+
+  H.eq(WT, vim.fn.getcwd())
+  H.eq(WT .. '/src/foo.lua', vim.api.nvim_buf_get_name(0))
 end)
 
 H.run()
