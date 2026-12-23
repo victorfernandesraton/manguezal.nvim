@@ -1,0 +1,87 @@
+*manguezal.txt* Git worktrees for the editor you're in
+
+==============================================================================
+CONTENTS                                                  *manguezal-contents*
+
+1. Setup ........................... |manguezal-setup|
+2. Statusline components ........... |manguezal-statusline|
+3. API ............................. |manguezal-api|
+4. Integrations .................... |manguezal-integrations|
+
+==============================================================================
+SETUP                                                   *manguezal-setup*
+
+require('manguezal').setup({opts})
+
+    {opts} (table|nil):~
+        picker (string)         'auto' | 'telescope' | false (default 'auto')
+        integrations.fugitive   boolean, default true
+        integrations.opencode   boolean, default true
+        keymaps.create          string|false, default '<leader>oW'
+        keymaps.list            string|false, default '<leader>oL'
+        autocmds                boolean, default true
+
+Default keymaps:~
+    <leader>oW    create worktree (directory + branch prompts) and open a
+                  session in it
+    <leader>oL    worktree picker:
+                      <CR>   switch everything (editor, buffers, fugitive,
+                             chat) to the worktree
+                      <C-s>  switch only the opencode chat session
+                      <C-w>  create worktree, reopen picker
+                      <C-d>  remove worktree / delete dirty folder (asks)
+
+==============================================================================
+STATUSLINE COMPONENTS                             *manguezal-statusline*
+
+require('manguezal').statusline.worktree()               *manguezal-worktree()*
+    '∅' in the main checkout, 'wt:<name>' inside a linked worktree,
+    '' outside a git repo.
+
+require('manguezal').statusline.branch()                  *manguezal-branch()*
+    Branch of the repo of the current cwd (cwd-based, not buffer-based).
+
+require('manguezal').statusline.diff()                      *manguezal-diff()*
+    '+n -m' summary of the whole repo of the cwd (unstaged + staged).
+
+All components are cheap (cache-backed) and safe on every redraw.
+
+==============================================================================
+API                                                     *manguezal-api*
+
+manguezal.parse_worktrees([cwd])                        *manguezal-parse_worktrees()*
+    List of worktrees: { { path, branch?, bare?, detached?, main? }, ... }.
+    The main worktree is always first (git guarantee) with its path fixed
+    for the submodule gitdir quirk.
+
+manguezal.create(name, [branch], [base], [from])          *manguezal-create()*
+    Create a worktree as a sibling of {from} (default: cwd). Returns
+    path, err.
+
+manguezal.remove(path, [force])                           *manguezal-remove()*
+    Remove a worktree; {force} discards dirty state (modified/untracked,
+    submodules) and deletes the folder. Returns ok, err.
+
+manguezal.switch_to(path)                              *manguezal-switch_to()*
+    Full context switch: :cd + tab buffers re-pointed to the equivalent
+    file + fugitive status follow + opencode session follow.
+
+manguezal.invalidate()                                *manguezal-invalidate()*
+    Clear cwd-keyed caches (only needed with autocms disabled).
+
+:checkhealth manguezal                                *manguezal-checkhealth()*
+    Requirements, setup state, picker backend, integration status, keymaps
+    and autocmd registration — with install advice for each inactive
+    integration.
+
+==============================================================================
+INTEGRATIONS                                     *manguezal-integrations*
+
+telescope.nvim   picker backend; without it the picker degrades gracefully.
+vim-fugitive     `fugitive_follow_cwd`: status window reopens bound to the
+                 new repo on switch; unnamed buffers re-detect via
+                 FugitiveDetect.
+opencode.nvim    chat session follows the switch; registers the /worktree
+                 slash command in the panel.
+
+vim:tw=78:ts=8:noet:ft=help:norl:
